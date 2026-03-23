@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>GenoScan — Doctor Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0a0d14;--surface:#111520;--surface2:#161c2d;--border:#1e2a42;
+  --accent:#3dd9a4;--accent2:#5b8fff;--warn:#f0a050;--danger:#e85d6a;--text:#e8edf5;--muted:#6b7a99;
+  --amber:#b45309;--amber-bg:#1e1608;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 40% at 10% 20%,rgba(61,217,164,.06) 0%,transparent 70%),
+             radial-gradient(ellipse 50% 50% at 90% 80%,rgba(91,143,255,.06) 0%,transparent 70%)}
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 2rem;border-bottom:1px solid var(--border);backdrop-filter:blur(12px);background:rgba(10,13,20,.85)}
+.nav-logo{display:flex;align-items:center;gap:.5rem;font-family:'DM Serif Display',serif;font-size:1.2rem}
+.nav-logo span{color:var(--accent)}
+.nav-logo .icon{width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:8px;display:grid;place-items:center;font-size:.9rem}
+.nav-right{display:flex;align-items:center;gap:1rem}
+.nav-user{font-size:.82rem;color:var(--muted)}
+.nav-user strong{color:var(--text)}
+.btn-logout{padding:.4rem .9rem;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-size:.78rem;cursor:pointer;transition:all .2s}
+.btn-logout:hover{border-color:var(--danger);color:var(--danger)}
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:340px 1fr;
+  gap:1.5rem;max-width:1400px;margin:0 auto;padding:1.5rem}
+@media(max-width:960px){.layout{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.4rem;margin-bottom:1.2rem}
+.card:last-child{margin-bottom:0}
+.stitle{font-family:'DM Serif Display',serif;font-size:1.2rem;letter-spacing:-.02em;
+  display:flex;align-items:center;gap:.5rem;margin-bottom:1.1rem}
+.stitle em{font-style:italic;color:var(--accent)}
+.sdot{width:22px;height:22px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
+  font-size:.65rem;font-family:'DM Mono',monospace;color:var(--accent);display:grid;place-items:center;flex-shrink:0}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.field{display:flex;flex-direction:column;gap:.32rem}
+.field label{font-size:.63rem;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.field input,.field select,.field textarea{background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:.58rem .82rem;border-radius:8px;font-family:'Outfit',sans-serif;font-size:.86rem;
+  outline:none;transition:border-color .2s;width:100%;appearance:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,217,164,.1)}
+.field select option{background:#1a2035}
+.field textarea{resize:vertical;min-height:100px;line-height:1.6}
+.sym-grid{display:flex;flex-wrap:wrap;gap:.38rem;margin-top:.4rem}
+.sym-btn{padding:.35rem .78rem;border-radius:20px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--muted);font-size:.72rem;cursor:pointer;
+  transition:all .18s;font-family:'Outfit',sans-serif;user-select:none}
+.sym-btn:hover{border-color:var(--accent);color:var(--text)}
+.sym-btn.on{background:rgba(61,217,164,.12);border-color:var(--accent);color:var(--accent);font-weight:500}
+.sym-count{font-size:.7rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.6rem}
+.sym-count span{color:var(--accent)}
+.btn-primary{width:100%;padding:.88rem;border-radius:10px;border:none;
+  background:linear-gradient(135deg,var(--accent),#2bc494);color:#071a10;
+  font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:600;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;margin-top:.3rem}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(61,217,164,.3)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-notes{background:linear-gradient(135deg,var(--amber),#d97706) !important;color:#fff !important}
+.btn-notes:hover{box-shadow:0 8px 24px rgba(180,83,9,.3) !important}
+.btn-sm{padding:.42rem .9rem;border-radius:7px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);font-size:.76rem;cursor:pointer;transition:all .18s;font-family:'Outfit',sans-serif}
+.btn-approve{border-color:rgba(61,217,164,.4);color:var(--accent)}
+.btn-approve:hover{background:rgba(61,217,164,.12)}
+.btn-pdf{border-color:rgba(91,143,255,.4);color:var(--accent2)}
+.btn-pdf:hover{background:rgba(91,143,255,.12)}
+.btn-delete{border-color:rgba(232,93,106,.3);color:var(--danger)}
+.btn-delete:hover{background:rgba(232,93,106,.08)}
+.btn-notes-sm{border-color:rgba(180,83,9,.4);color:var(--amber)}
+.btn-notes-sm:hover{background:rgba(180,83,9,.1)}
+.result-section{display:none}
+.pred-badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(61,217,164,.12);
+  border:1px solid rgba(61,217,164,.3);color:var(--accent);padding:.5rem 1rem;border-radius:10px;
+  font-family:'DM Serif Display',serif;font-size:1.3rem;margin-bottom:1rem}
+.prob-list{display:flex;flex-direction:column;gap:.6rem}
+.prob-row{display:flex;flex-direction:column;gap:.25rem}
+.prob-meta{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.prob-meta strong{color:var(--text)}
+.bar-bg{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent2),var(--accent));
+  transition:width .8s cubic-bezier(.16,1,.3,1)}
+.bar-fill.top{background:linear-gradient(90deg,var(--accent),#7ef0cd)}
+.sc-list{display:flex;flex-direction:column;gap:.45rem}
+.sc-item{display:flex;align-items:center;gap:.6rem;padding:.5rem .8rem;
+  background:var(--surface2);border-radius:8px;border:1px solid var(--border);font-size:.78rem}
+.sc-item.top{border-color:rgba(61,217,164,.35);background:rgba(61,217,164,.05)}
+.sc-rank{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);width:16px}
+.sc-name{flex:1;color:var(--text);font-weight:500}
+.sc-pct{font-family:'DM Mono',monospace;font-size:.68rem;color:var(--accent)}
+.shap-info{font-size:.72rem;color:var(--muted);line-height:1.5;margin-bottom:.8rem;
+  padding:.6rem .8rem;background:var(--surface2);border-radius:7px;border-left:2px solid var(--accent)}
+.shap-legend{display:flex;gap:1.2rem;margin-bottom:.7rem;font-size:.7rem}
+.shap-legend span{display:flex;align-items:center;gap:.35rem;color:var(--muted)}
+.shap-legend-dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+.shap-chart{display:flex;flex-direction:column;gap:.55rem}
+.shap-row{display:flex;align-items:center;gap:.6rem;font-size:.74rem}
+.shap-label{width:180px;flex-shrink:0;color:var(--muted);text-align:right;font-size:.68rem;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shap-bar-wrap{flex:1;display:flex;align-items:center;position:relative;height:20px}
+.shap-bar-center{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border)}
+.shap-bar{height:14px;border-radius:3px;position:absolute;top:50%;transform:translateY(-50%);
+  transition:width .7s cubic-bezier(.16,1,.3,1)}
+.shap-bar-pos{background:linear-gradient(90deg,rgba(61,217,164,.5),var(--accent));left:50%}
+.shap-bar-neg{background:linear-gradient(90deg,var(--danger),rgba(232,93,106,.5));right:50%}
+.shap-val{font-family:'DM Mono',monospace;font-size:.68rem;width:60px;flex-shrink:0}
+.shap-pos{color:var(--accent)}
+.shap-neg{color:var(--danger)}
+.ai-section{margin-bottom:.9rem;padding:.85rem 1rem;border-radius:9px;border:1px solid var(--border);background:var(--surface2)}
+.ai-section.why{border-color:rgba(61,217,164,.25);background:rgba(61,217,164,.04)}
+.ai-section.risk{border-color:rgba(232,93,106,.25);background:rgba(232,93,106,.04)}
+.ai-section.protect{border-color:rgba(91,143,255,.25);background:rgba(91,143,255,.04)}
+.ai-section.rec{border-color:rgba(240,160,80,.25);background:rgba(240,160,80,.04)}
+.ai-section-title{font-size:.68rem;font-family:'DM Mono',monospace;color:var(--accent);
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:.6rem}
+.ai-section-body{font-size:.82rem;color:var(--text);line-height:1.75}
+.ai-section-body p{margin-bottom:.4rem}
+.ai-section-body ul{padding-left:1.2rem;margin-top:.3rem}
+.ai-section-body li{margin-bottom:.35rem;color:var(--muted)}
+.ai-section-body li strong{color:var(--text)}
+.ai-loading{display:flex;align-items:center;gap:.7rem;color:var(--muted);font-size:.82rem;padding:1rem 0}
+
+/* ── Doctor Notes styles ─────────────────────────────────────── */
+.notes-card{border-color:rgba(180,83,9,.35) !important}
+.notes-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+.notes-title{font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--amber);
+  display:flex;align-items:center;gap:.5rem}
+.notes-hint{font-size:.7rem;color:var(--muted);line-height:1.5;margin-bottom:.8rem;
+  padding:.55rem .8rem;background:var(--amber-bg);border-radius:7px;border-left:2px solid var(--amber)}
+.notes-hint strong{color:var(--warn)}
+.notes-saved-tag{font-size:.68rem;font-family:'DM Mono',monospace;color:var(--accent);
+  background:rgba(61,217,164,.1);border:1px solid rgba(61,217,164,.25);
+  padding:.2rem .55rem;border-radius:20px;display:none}
+.notes-char{font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted);text-align:right;margin-top:.3rem}
+
+/* Notes modal overlay */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;
+  display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.show{display:flex}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:1.6rem;width:100%;max-width:560px;position:relative}
+.modal-title{font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--amber);
+  margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem}
+.modal-sub{font-size:.75rem;color:var(--muted);margin-bottom:1rem}
+.modal-close{position:absolute;top:1rem;right:1rem;background:none;border:none;
+  color:var(--muted);font-size:1.1rem;cursor:pointer;padding:.2rem .5rem;border-radius:6px}
+.modal-close:hover{color:var(--text);background:var(--surface2)}
+.modal-actions{display:flex;gap:.6rem;margin-top:1rem}
+.modal-actions .btn-primary{margin-top:0}
+.btn-cancel{padding:.88rem;border-radius:10px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-family:'Outfit',sans-serif;
+  font-size:.9rem;cursor:pointer;flex:0 0 auto;width:100px;transition:all .2s}
+.btn-cancel:hover{border-color:var(--danger);color:var(--danger)}
+
+/* Reports table */
+.reports-table{width:100%;border-collapse:collapse}
+.reports-table th{text-align:left;font-size:.65rem;font-family:'DM Mono',monospace;
+  color:var(--muted);letter-spacing:.06em;text-transform:uppercase;
+  padding:.6rem .8rem;border-bottom:1px solid var(--border)}
+.reports-table td{padding:.7rem .8rem;border-bottom:1px solid rgba(30,42,66,.5);font-size:.82rem;vertical-align:middle}
+.reports-table tr:hover td{background:rgba(255,255,255,.02)}
+.status-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;
+  border-radius:20px;font-size:.68rem;font-family:'DM Mono',monospace}
+.badge-approved{background:rgba(61,217,164,.12);color:var(--accent);border:1px solid rgba(61,217,164,.25)}
+.badge-pending{background:rgba(240,160,80,.12);color:var(--warn);border:1px solid rgba(240,160,80,.25)}
+.notes-badge{background:rgba(180,83,9,.12);color:var(--amber);border:1px solid rgba(180,83,9,.25);
+  display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .55rem;
+  border-radius:20px;font-size:.63rem;font-family:'DM Mono',monospace}
+.divider{border:none;border-top:1px solid var(--border);margin:.9rem 0}
+.section-label{font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted);
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:.6rem}
+.err-box{background:rgba(232,93,106,.08);border:1px solid rgba(232,93,106,.25);
+  border-radius:8px;padding:.7rem 1rem;font-size:.75rem;color:#f08090;margin-bottom:.8rem;display:none}
+.info-box{background:rgba(91,143,255,.07);border:1px solid rgba(91,143,255,.2);
+  border-radius:8px;padding:.7rem 1rem;font-size:.73rem;color:#8aaeff;margin-bottom:.8rem}
+.empty{text-align:center;padding:3rem;color:var(--muted);font-size:.88rem}
+.empty .ico{font-size:2rem;opacity:.3;margin-bottom:.6rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:22px;height:22px;border:2px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;margin-right:.5rem}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp .35s ease forwards}
+.page-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.2rem}
+.page-tab{padding:.65rem 1.2rem;font-size:.86rem;cursor:pointer;color:var(--muted);
+  border-bottom:2px solid transparent;transition:all .2s;margin-bottom:-1px}
+.page-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab-content{display:none}
+.tab-content.show{display:block}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo"><div class="icon">🧬</div>Geno<span>Scan</span></div>
+  <div class="nav-right">
+    <span class="nav-user">Dr. <strong id="docName">—</strong></span>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- ── Doctor Notes Modal ─────────────────────────────────────── -->
+<div class="modal-overlay" id="notesModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeNotesModal()">✕</button>
+    <div class="modal-title">📝 Doctor's Notes</div>
+    <div class="modal-sub" id="notesModalSub">Add your clinical observations for Report #<span id="notesModalId">—</span></div>
+    <div class="field">
+      <label>Your Notes</label>
+      <textarea id="notesModalText" rows="8"
+        placeholder="Write your clinical observations here...&#10;&#10;Examples:&#10;- Patient should visit a cardiologist within 2 weeks&#10;- Recommend avoiding high-fat diet&#10;- Schedule follow-up blood test in 3 months&#10;&#10;Tip: Lines starting with 'Note:' or 'Important:' will be highlighted in the PDF"></textarea>
+      <div class="notes-char"><span id="notesModalChar">0</span> characters</div>
+    </div>
+    <div class="err-box" id="notesModalErr"></div>
+    <div class="modal-actions">
+      <button class="btn-primary btn-notes" id="notesModalSaveBtn" onclick="saveNotesFromModal()">💾 Save Notes</button>
+      <button class="btn-cancel" onclick="closeNotesModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- LEFT: FORM -->
+  <div>
+    <div class="card">
+      <div class="stitle"><span class="sdot">1</span> Select <em>Patient</em></div>
+      <div class="field">
+        <label>Patient</label>
+        <select id="patientSelect"><option value="">— Select patient —</option></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stitle"><span class="sdot">2</span> Patient <em>Data</em></div>
+      <div class="err-box" id="formErr"></div>
+      <div class="fgrid" style="margin-bottom:.8rem">
+        <div class="field"><label>Patient Age</label><input type="number" id="age" placeholder="e.g. 13" min="0"/></div>
+        <div class="field"><label>Mother's Age</label><input type="number" id="motherAge" placeholder="e.g. 34"/></div>
+        <div class="field"><label>Father's Age</label><input type="number" id="fatherAge" placeholder="e.g. 23"/></div>
+        <div class="field"><label>Blood Cell Count (mcL)</label><input type="number" id="bloodCell" placeholder="e.g. 3.2" step="0.1"/></div>
+        <div class="field"><label>White Blood Cell (k/µL)</label><input type="number" id="wbc" placeholder="e.g. 7.5" step="0.1"/></div>
+        <div class="field"><label>Blood Test Result</label>
+          <select id="bloodTestResult">
+            <option value="">— Select —</option>
+            <option>normal</option><option>slightly abnormal</option>
+            <option>inconclusive</option><option>abnormal</option>
+          </select></div>
+        <div class="field"><label>Birth Asphyxia</label>
+          <select id="birthAsphyxia">
+            <option value="No record">No record</option><option>Yes</option><option>No</option>
+          </select></div>
+        <div class="field"><label>Previous Abortions</label><input type="number" id="prevAbortions" placeholder="0" min="0"/></div>
+        <div class="field"><label>Substance Abuse</label>
+          <select id="substanceAbuse"><option value="">— Select —</option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>Radiation Exposure</label>
+          <select id="radiation"><option value="">— Select —</option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>Maternal Illness</label>
+          <select id="maternalIllness"><option value="">— Select —</option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>Genes in Mother's Side</label>
+          <select id="genesMother"><option value="">— Select —</option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>Inherited from Father</label>
+          <select id="genesFather"><option value="">— Select —</option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>Maternal Gene</label>
+          <select id="maternalGene"><option value="">— Select —</option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>Paternal Gene</label>
+          <select id="paternalGene"><option value="">— Select —</option><option>Yes</option><option>No</option></select></div>
+      </div>
+      <div class="section-label">Symptoms (select up to 5)</div>
+      <div class="sym-count">Selected: <span id="symCount">0</span>/5</div>
+      <div class="sym-grid" id="symGrid"></div>
+    </div>
+
+    <button class="btn-primary" id="genBtn" onclick="generateReport()">🔬 Generate Report</button>
+  </div>
+
+  <!-- RIGHT: RESULTS + REPORTS -->
+  <div>
+    <div class="page-tabs">
+      <div class="page-tab active" onclick="switchPage('result')">📊 Result</div>
+      <div class="page-tab" onclick="switchPage('reports')">📋 Reports</div>
+    </div>
+
+    <!-- Result Tab -->
+    <div class="tab-content show" id="resultTab">
+      <div class="card" id="resultPlaceholder">
+        <div class="empty">
+          <div class="ico">🔬</div>
+          <div>Select a patient, fill in details and click Generate Report</div>
+        </div>
+      </div>
+
+      <div class="result-section" id="resultSection">
+        <!-- Disorder -->
+        <div class="card fade-in">
+          <div class="section-label">🧬 Genetic Disorder</div>
+          <div id="disorderBadge" class="pred-badge"></div>
+          <div class="prob-list" id="disorderProbs"></div>
+        </div>
+
+        <!-- Subclass -->
+        <div class="card fade-in">
+          <div class="section-label">📋 Disorder Subclass</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-bottom:.7rem">
+            Top-2 Accuracy: <strong style="color:var(--accent)">87.4%</strong> | Green = Top-2
+          </div>
+          <div class="sc-list" id="subclassList"></div>
+        </div>
+
+        <!-- SHAP + AI -->
+        <div class="card fade-in">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem">
+            <div class="section-label" style="margin-bottom:0">🔍 Explainable AI (SHAP)</div>
+            <button class="btn-sm" id="explainBtn" onclick="getAIExplanation()"
+              style="font-size:.72rem;padding:.32rem .75rem;border-color:rgba(61,217,164,.3);color:var(--accent)">
+              ✨ Get AI Explanation
+            </button>
+          </div>
+          <div class="shap-info">
+            SHAP shows how each feature <strong>pushed</strong> the prediction.
+            <strong style="color:var(--accent)">Green bars →</strong> increased likelihood of this disorder.
+            <strong style="color:var(--danger)">Red bars ←</strong> decreased likelihood.
+          </div>
+          <div class="shap-legend">
+            <span><span class="shap-legend-dot" style="background:var(--accent)"></span>Positive impact</span>
+            <span><span class="shap-legend-dot" style="background:var(--danger)"></span>Negative impact</span>
+          </div>
+          <div class="shap-chart" id="shapList"></div>
+
+          <!-- AI Explanation box -->
+          <div id="aiExplainBox" style="display:none;margin-top:1.2rem">
+            <hr class="divider">
+            <div style="font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted);
+              letter-spacing:.08em;text-transform:uppercase;margin-bottom:.8rem">
+              🤖 AI Clinical Explanation
+            </div>
+            <div id="aiExplainContent"></div>
+          </div>
+        </div>
+
+        <!-- ── Doctor Notes (on new report before saving) ───────── -->
+        <div class="card fade-in notes-card">
+          <div class="notes-header">
+            <div class="notes-title">📝 Your <em style="font-style:italic;color:var(--amber)">Clinical Notes</em></div>
+            <span class="notes-saved-tag" id="notesSavedTag">✓ Will be saved</span>
+          </div>
+          <div class="notes-hint">
+            <strong>Optional.</strong> Write your personal clinical observations here.
+            These notes will be visible to the patient after you approve the report.
+            Lines starting with <strong>Note:</strong> or <strong>Important:</strong> will be highlighted in the PDF.
+          </div>
+          <div class="field">
+            <textarea id="doctorNotesInput" rows="5"
+              placeholder="e.g.&#10;- Schedule a follow-up visit in 4 weeks&#10;- Refer to Dr. Sharma (Genetics) at Apollo Hospital&#10;- Avoid processed foods and increase hydration&#10;Note: Blood test results need to be rechecked after 3 months"
+              oninput="updateNotesChar()"></textarea>
+            <div class="notes-char"><span id="notesCharCount">0</span> characters</div>
+          </div>
+        </div>
+
+        <!-- Save -->
+        <div class="card fade-in">
+          <div class="section-label">💾 Save Report</div>
+          <div class="info-box">Report saved as <strong>Pending</strong>. Approve it from the Reports tab after review.</div>
+          <div class="err-box" id="saveErr"></div>
+          <button class="btn-primary" id="saveBtn" onclick="saveReport()">💾 Save Report</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports Tab -->
+    <div class="tab-content" id="reportsTab">
+      <div class="card">
+        <div class="stitle" style="justify-content:space-between">
+          <span><span class="sdot">📋</span> All <em>Reports</em></span>
+          <button class="btn-sm" onclick="loadReports()">↻ Refresh</button>
+        </div>
+        <div id="reportsContainer">
+          <div class="empty"><div class="ico">📋</div><div>Loading…</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API   = 'http://localhost:5000';
+const token = localStorage.getItem('token');
+const D_SHORT = ['Mitochondrial','Multifactorial','Single-Gene'];
+const SC = ["Alzheimer's","Cancer","Cystic Fibrosis","Diabetes",
+  "Hemochromatosis","Leber's Hereditary Neuropathy","Leigh Syndrome","Mitochondrial Myopathy","Tay-Sachs"];
+
+if (!token) { window.location.href = 'index.html'; }
+document.getElementById('docName').textContent = localStorage.getItem('name') || '—';
+
+// ── Symptoms ──────────────────────────────────────────────────────
+const SYMS = ["Fatigue","Muscle Weakness","Developmental Delay","Intellectual Disability",
+  "Seizures","Vision Defects","Hearing Loss","Short Stature","Abnormal Gait",
+  "Respiratory Issues","Cardiac Anomaly","Liver Enlargement","Spleen Enlargement",
+  "Skin Abnormalities","Skeletal Deformities","Immune Deficiency"];
+const picked = new Set();
+
+(function() {
+  const g = document.getElementById('symGrid');
+  SYMS.forEach(function(s) {
+    const b = document.createElement('button');
+    b.className = 'sym-btn';
+    b.textContent = s;
+    b.onclick = function() {
+      if (picked.has(s)) {
+        picked.delete(s); b.classList.remove('on');
+      } else {
+        if (picked.size >= 5) { alert('Max 5 symptoms'); return; }
+        picked.add(s); b.classList.add('on');
+      }
+      document.getElementById('symCount').textContent = picked.size;
+    };
+    g.appendChild(b);
+  });
+})();
+
+// ── Load patients ─────────────────────────────────────────────────
+async function loadPatients() {
+  try {
+    const r = await fetch(API + '/doctor/patients', { headers: { 'Authorization': 'Bearer ' + token } });
+    const d = await r.json();
+    const sel = document.getElementById('patientSelect');
+    (d.patients || []).forEach(function(p) {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.name + ' (' + p.email + ')';
+      sel.appendChild(o);
+    });
+  } catch(e) { console.error('Load patients error:', e); }
+}
+loadPatients();
+
+// ── Tabs ──────────────────────────────────────────────────────────
+function switchPage(tab) {
+  document.querySelectorAll('.page-tab').forEach(function(t, i) {
+    t.classList.toggle('active', (tab === 'result' && i === 0) || (tab === 'reports' && i === 1));
+  });
+  document.getElementById('resultTab').classList.toggle('show', tab === 'result');
+  document.getElementById('reportsTab').classList.toggle('show', tab === 'reports');
+  if (tab === 'reports') loadReports();
+}
+
+// ── Notes char counter ────────────────────────────────────────────
+function updateNotesChar() {
+  const val = document.getElementById('doctorNotesInput').value;
+  document.getElementById('notesCharCount').textContent = val.length;
+  document.getElementById('notesSavedTag').style.display = val.trim() ? 'inline-flex' : 'none';
+}
+
+// ── Collect form ──────────────────────────────────────────────────
+function collectForm() {
+  return {
+    age:             document.getElementById('age').value,
+    motherAge:       document.getElementById('motherAge').value,
+    fatherAge:       document.getElementById('fatherAge').value,
+    bloodCell:       document.getElementById('bloodCell').value,
+    wbc:             document.getElementById('wbc').value,
+    bloodTestResult: document.getElementById('bloodTestResult').value,
+    birthAsphyxia:   document.getElementById('birthAsphyxia').value,
+    prevAbortions:   document.getElementById('prevAbortions').value,
+    substanceAbuse:  document.getElementById('substanceAbuse').value,
+    radiation:       document.getElementById('radiation').value,
+    maternalIllness: document.getElementById('maternalIllness').value,
+    symptoms:        Array.from(picked),
+    genesMother:     document.getElementById('genesMother').value,
+    genesFather:     document.getElementById('genesFather').value,
+    maternalGene:    document.getElementById('maternalGene').value,
+    paternalGene:    document.getElementById('paternalGene').value,
+  };
+}
+
+let lastResult = null;
+
+// ── Generate Report ───────────────────────────────────────────────
+async function generateReport() {
+  const btn = document.getElementById('genBtn');
+  const err = document.getElementById('formErr');
+  err.style.display = 'none';
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Analyzing…';
+  try {
+    const r = await fetch(API + '/doctor/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify(collectForm())
+    });
+    const d = await r.json();
+    if (d.error) { err.textContent = d.error; err.style.display = 'block'; return; }
+    lastResult = d;
+    renderResult(d);
+    document.getElementById('resultPlaceholder').style.display = 'none';
+    document.getElementById('resultSection').style.display = 'block';
+    document.getElementById('aiExplainBox').style.display = 'none';
+  } catch(e) {
+    err.textContent = 'Error: ' + e.message; err.style.display = 'block';
+  }
+  btn.disabled = false;
+  btn.textContent = '🔬 Generate Report';
+}
+
+// ── Render Result ─────────────────────────────────────────────────
+function renderResult(d) {
+  const pred  = d.disorder_pred;
+  const probs = d.disorder_probs;
+  const conf  = (Math.max.apply(null, probs) * 100).toFixed(1);
+  document.getElementById('disorderBadge').textContent = D_SHORT[pred] + ' — ' + conf + '% confidence';
+  document.getElementById('disorderProbs').innerHTML = probs.map(function(p, i) {
+    return '<div class="prob-row">' +
+      '<div class="prob-meta"><strong>' + D_SHORT[i] + '</strong><span>' + (p*100).toFixed(1) + '%</span></div>' +
+      '<div class="bar-bg"><div class="bar-fill ' + (i===pred?'top':'') + '" style="width:' + (p*100).toFixed(1) + '%"></div></div>' +
+    '</div>';
+  }).join('');
+
+  const sprobs = d.subclass_probs;
+  const top2   = d.top2;
+  const sorted = sprobs.map(function(p, i) { return {i:i,p:p}; }).sort(function(a,b){return b.p-a.p;}).slice(0,5);
+  document.getElementById('subclassList').innerHTML = sorted.map(function(item, rank) {
+    return '<div class="sc-item ' + (top2.indexOf(item.i)>=0?'top':'') + '">' +
+      '<span class="sc-rank">#' + (rank+1) + '</span>' +
+      '<span class="sc-name">' + SC[item.i] + '</span>' +
+      '<span class="sc-pct">' + (item.p*100).toFixed(1) + '%</span>' +
+    '</div>';
+  }).join('');
+
+  renderSHAP(d.shap_values || {});
+}
+
+function renderSHAP(sv) {
+  const entries = Object.entries(sv).slice(0, 8);
+  if (!entries.length) {
+    document.getElementById('shapList').innerHTML =
+      '<div style="color:var(--muted);font-size:.8rem;padding:.5rem">SHAP values not available</div>';
+    return;
+  }
+  const maxAbs = Math.max.apply(null, entries.map(function(e) { return Math.abs(e[1]); }));
+  document.getElementById('shapList').innerHTML = entries.map(function(entry) {
+    const k   = entry[0];
+    const v   = entry[1];
+    const pct = Math.round((Math.abs(v) / maxAbs) * 47);
+    const pos = v >= 0;
+    return '<div class="shap-row">' +
+      '<span class="shap-label" title="' + k + '">' + k + '</span>' +
+      '<div class="shap-bar-wrap">' +
+        '<div class="shap-bar-center"></div>' +
+        '<div class="shap-bar ' + (pos ? 'shap-bar-pos' : 'shap-bar-neg') + '" style="width:' + pct + '%"></div>' +
+      '</div>' +
+      '<span class="shap-val ' + (pos ? 'shap-pos' : 'shap-neg') + '">' + (v > 0 ? '+' : '') + v.toFixed(4) + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+// ── AI Explanation ────────────────────────────────────────────────
+async function getAIExplanation() {
+  const box  = document.getElementById('aiExplainBox');
+  const cont = document.getElementById('aiExplainContent');
+  const btn  = document.getElementById('explainBtn');
+  if (!lastResult) { alert('Generate a report first'); return; }
+  box.style.display = 'block';
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating…';
+  cont.innerHTML = '<div class="ai-loading"><span class="spinner"></span>AI is analyzing the prediction…</div>';
+  try {
+    const r = await fetch(API + '/explain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({
+        shap_values:    lastResult.shap_values,
+        disorder_pred:  lastResult.disorder_pred,
+        subclass_pred:  lastResult.subclass_pred,
+        disorder_probs: lastResult.disorder_probs,
+        inputs:         collectForm()
+      })
+    });
+    const d = await r.json();
+    if (d.error) {
+      cont.innerHTML = '<div style="color:var(--danger);font-size:.8rem">Error: ' + d.error + '</div>';
+      return;
+    }
+    renderAIExplanation(d.explanation, cont);
+  } catch(e) {
+    cont.innerHTML = '<div style="color:var(--danger);font-size:.8rem">Failed: ' + e.message + '</div>';
+  }
+  btn.disabled = false;
+  btn.textContent = '✨ Regenerate';
+}
+
+function renderAIExplanation(text, container) {
+  var sections = [
+    { key: 'WHAT IS THIS CONDITION',           cls: 'why',     icon: '🧬', title: 'What Is This Condition?' },
+    { key: 'WHY MIGHT THIS BE HAPPENING',      cls: 'risk',    icon: '⚠️', title: 'Why Might This Be Happening?' },
+    { key: 'THINGS WORKING IN YOUR FAVOUR',    cls: 'protect', icon: '🛡️', title: 'Things Working In Your Favour' },
+    { key: 'HOW TO STAY HEALTHY',              cls: 'why',     icon: '🥗', title: 'How To Stay Healthy & Prevent Progression' },
+    { key: 'YOUR NEXT STEPS',                  cls: 'rec',     icon: '📋', title: 'Your Next Steps' }
+  ];
+
+  var html = '';
+  var upper = text.toUpperCase();
+
+  for (var i = 0; i < sections.length; i++) {
+    var sec      = sections[i];
+    var startIdx = upper.indexOf(sec.key);
+    if (startIdx === -1) continue;
+
+    var endIdx = text.length;
+    for (var j = i + 1; j < sections.length; j++) {
+      var ni = upper.indexOf(sections[j].key);
+      if (ni !== -1 && ni < endIdx) endIdx = ni;
+    }
+
+    var body = text.substring(startIdx + sec.key.length, endIdx).trim();
+    body = body.replace(/^[\s:.0-9\-]+/, '').trim();
+    body = body.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+    var lines = body.split('\n');
+    var formatted = '';
+    var inList = false;
+    for (var l = 0; l < lines.length; l++) {
+      var line = lines[l].trim();
+      if (!line) continue;
+      var isBullet = /^[-•*]/.test(line) || /^\d+\./.test(line);
+      if (isBullet) {
+        if (!inList) { formatted += '<ul>'; inList = true; }
+        formatted += '<li>' + line.replace(/^[-•*]\s*/, '').replace(/^\d+\.\s*/, '') + '</li>';
+      } else {
+        if (inList) { formatted += '</ul>'; inList = false; }
+        formatted += '<p>' + line + '</p>';
+      }
+    }
+    if (inList) formatted += '</ul>';
+
+    html += '<div class="ai-section ' + sec.cls + '">' +
+      '<div class="ai-section-title">' + sec.icon + ' ' + sec.title + '</div>' +
+      '<div class="ai-section-body">' + formatted + '</div>' +
+    '</div>';
+  }
+
+  if (!html) {
+    var escaped = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    html = '<div class="ai-section why"><div class="ai-section-body" style="white-space:pre-wrap;font-size:.8rem">' + escaped + '</div></div>';
+  }
+
+  container.innerHTML = html;
+}
+
+// ── Save Report (includes doctor notes) ──────────────────────────
+async function saveReport() {
+  const pid = document.getElementById('patientSelect').value;
+  const err = document.getElementById('saveErr');
+  err.style.display = 'none';
+  if (!pid) { err.textContent = 'Please select a patient first'; err.style.display = 'block'; return; }
+  if (!lastResult) { err.textContent = 'Generate a report first'; err.style.display = 'block'; return; }
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Saving…';
+  try {
+    const doctorNotes = document.getElementById('doctorNotesInput').value.trim();
+    const r = await fetch(API + '/doctor/save_report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({
+        patient_id:   parseInt(pid),
+        inputs:       collectForm(),
+        doctor_notes: doctorNotes        // ← sent to backend
+      })
+    });
+    const d = await r.json();
+    if (d.error) { err.textContent = d.error; err.style.display = 'block'; return; }
+    alert('✅ Report saved! ID: #' + d.report_id + '\n\nApprove it from the Reports tab so the patient can see it.');
+    document.getElementById('doctorNotesInput').value = '';
+    document.getElementById('notesCharCount').textContent = '0';
+    document.getElementById('notesSavedTag').style.display = 'none';
+    switchPage('reports');
+  } catch(e) {
+    err.textContent = e.message; err.style.display = 'block';
+  }
+  btn.disabled = false;
+  btn.textContent = '💾 Save Report';
+}
+
+// ── Load Reports ──────────────────────────────────────────────────
+async function loadReports() {
+  const cont = document.getElementById('reportsContainer');
+  cont.innerHTML = '<div class="empty"><div class="ico">⏳</div><div>Loading…</div></div>';
+  try {
+    const r = await fetch(API + '/doctor/reports', { headers: { 'Authorization': 'Bearer ' + token } });
+    const d = await r.json();
+    const rpts = d.reports || [];
+    if (!rpts.length) {
+      cont.innerHTML = '<div class="empty"><div class="ico">📋</div><div>No reports yet</div></div>';
+      return;
+    }
+    var rows = rpts.map(function(rep) {
+      var hasNotes = rep.doctor_notes && rep.doctor_notes.trim().length > 0;
+      return '<tr>' +
+        '<td><span style="font-family:\'DM Mono\',monospace;color:var(--muted)">#' + rep.id + '</span></td>' +
+        '<td>' + (rep.patient_name || '—') + '</td>' +
+        '<td>' + (D_SHORT[rep.disorder_pred] || '—') + '</td>' +
+        '<td style="font-size:.75rem">' + (SC[rep.subclass_pred] || '—') + '</td>' +
+        '<td style="font-size:.75rem;color:var(--muted)">' + ((rep.created_at || '').slice(0,16) || '—') + '</td>' +
+        '<td>' +
+          '<span class="status-badge ' + (rep.approved ? 'badge-approved' : 'badge-pending') + '">' +
+            (rep.approved ? '✅ Approved' : '⏳ Pending') +
+          '</span>' +
+          (hasNotes ? ' <span class="notes-badge">📝 Notes</span>' : '') +
+        '</td>' +
+        '<td style="display:flex;gap:.4rem;flex-wrap:wrap">' +
+          (!rep.approved ? '<button class="btn-sm btn-approve" onclick="approveReport(' + rep.id + ')">✅ Approve</button>' : '') +
+          '<button class="btn-sm btn-notes-sm" onclick="openNotesModal(' + rep.id + ', `' + escapeForAttr(rep.doctor_notes || '') + '`)">📝 Notes</button>' +
+          '<button class="btn-sm btn-pdf" onclick="downloadPDF(' + rep.id + ')">⬇ PDF</button>' +
+          '<button class="btn-sm btn-delete" onclick="deleteReport(' + rep.id + ')">🗑</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+    cont.innerHTML = '<table class="reports-table"><thead><tr>' +
+      '<th>ID</th><th>Patient</th><th>Disorder</th><th>Subclass</th><th>Date</th><th>Status</th><th>Actions</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
+  } catch(e) {
+    cont.innerHTML = '<div class="empty"><div>Error: ' + e.message + '</div></div>';
+  }
+}
+
+function escapeForAttr(str) {
+  return str.replace(/`/g, "'").replace(/\\/g, '\\\\').replace(/\n/g, '\\n');
+}
+
+// ── Notes Modal ───────────────────────────────────────────────────
+var currentNotesReportId = null;
+
+function openNotesModal(reportId, existingNotes) {
+  currentNotesReportId = reportId;
+  document.getElementById('notesModalId').textContent = reportId;
+  var decoded = existingNotes.replace(/\\n/g, '\n');
+  document.getElementById('notesModalText').value = decoded;
+  document.getElementById('notesModalChar').textContent = decoded.length;
+  document.getElementById('notesModalErr').style.display = 'none';
+  document.getElementById('notesModalSaveBtn').textContent = '💾 Save Notes';
+  document.getElementById('notesModalSaveBtn').disabled = false;
+  document.getElementById('notesModal').classList.add('show');
+  document.getElementById('notesModalText').addEventListener('input', function() {
+    document.getElementById('notesModalChar').textContent = this.value.length;
+  });
+}
+
+function closeNotesModal() {
+  document.getElementById('notesModal').classList.remove('show');
+  currentNotesReportId = null;
+}
+
+async function saveNotesFromModal() {
+  const notes = document.getElementById('notesModalText').value.trim();
+  const err   = document.getElementById('notesModalErr');
+  const btn   = document.getElementById('notesModalSaveBtn');
+  err.style.display = 'none';
+
+  if (!notes) { err.textContent = 'Notes cannot be empty.'; err.style.display = 'block'; return; }
+  if (!currentNotesReportId) return;
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Saving…';
+
+  try {
+    const r = await fetch(API + '/doctor/notes/' + currentNotesReportId, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ doctor_notes: notes })
+    });
+    const d = await r.json();
+    if (d.error) { err.textContent = d.error; err.style.display = 'block'; return; }
+    closeNotesModal();
+    loadReports();   // Refresh table so Notes badge appears
+  } catch(e) {
+    err.textContent = 'Failed: ' + e.message; err.style.display = 'block';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '💾 Save Notes';
+}
+
+// Close modal when clicking outside
+document.getElementById('notesModal').addEventListener('click', function(e) {
+  if (e.target === this) closeNotesModal();
+});
+
+async function approveReport(id) {
+  await fetch(API + '/doctor/approve/' + id, { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } });
+  loadReports();
+}
+
+async function deleteReport(id) {
+  if (!confirm('Delete this report?')) return;
+  await fetch(API + '/doctor/delete/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+  loadReports();
+}
+
+function downloadPDF(id) {
+  window.open(API + '/report/pdf/' + id + '?token=' + token, '_blank');
+}
+
+function logout() {
+  localStorage.clear();
+  window.location.href = 'index.html';
+}
+</script>
+</body>
+</html>
